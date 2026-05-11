@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>FPS Shooter Full Game</title>
+
+<style>
+body {
+    margin: 0;
+    overflow: hidden;
+    background: #000;
+    font-family: Arial;
+    cursor: crosshair;
+}
+
+/* LOGIN */
+#login {
+    position: fixed;
+    width: 100%;
+    height: 100%;
+    background: black;
+    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+}
+
+#login input {
+    padding: 10px;
+    font-size: 18px;
+}
+
+#login button {
+    margin-top: 10px;
+    padding: 10px 20px;
+}
+
+/* HUD */
+#hud {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    color: #00ffcc;
+    display: none;
+}
+
+/* GUN */
+#gun {
+    width: 60px;
+    height: 20px;
+    background: gray;
+    position: absolute;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: none;
+}
+
+/* ENEMY */
+.enemy {
+    width: 35px;
+    height: 35px;
+    background: red;
+    position: absolute;
+    border-radius: 50%;
+    box-shadow: 0 0 10px red;
+}
+
+/* BULLET */
+.bullet {
+    width: 6px;
+    height: 6px;
+    background: yellow;
+    position: absolute;
+    border-radius: 50%;
+}
+</style>
+
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="login">
+    <h2>🔐 ENTER PASSWORD</h2>
+    <input type="password" id="pass">
+    <button onclick="startGame()">START</button>
+</div>
+
+<div id="hud">Score: 0 | Ammo: 10</div>
+<div id="gun"></div>
+
+<script>
+
+let game = false;
+let score = 0;
+
+let ammo = 10;
+let maxAmmo = 10;
+let reloading = false;
+
+/* START GAME */
+function startGame(){
+    if(document.getElementById("pass").value !== "gungame786"){
+        alert("Wrong Password!");
+        return;
+    }
+
+    document.getElementById("login").style.display = "none";
+    document.getElementById("hud").style.display = "block";
+    document.getElementById("gun").style.display = "block";
+
+    game = true;
+    spawnEnemies();
+}
+
+/* GUN FOLLOW MOUSE */
+let gunX = window.innerWidth / 2;
+document.addEventListener("mousemove",(e)=>{
+    gunX = e.clientX;
+    document.getElementById("gun").style.left = gunX - 30 + "px";
+});
+
+/* UPDATE HUD */
+function updateHUD(){
+    document.getElementById("hud").innerText =
+    "Score: " + score + " | Ammo: " + ammo;
+}
+
+/* ENEMIES */
+function spawnEnemies(){
+    setInterval(()=>{
+        if(!game) return;
+
+        let e = document.createElement("div");
+        e.className = "enemy";
+
+        e.style.left = Math.random()*window.innerWidth + "px";
+        e.style.top = "-40px";
+
+        document.body.appendChild(e);
+
+        let y = -40;
+
+        let move = setInterval(()=>{
+            y += 3;
+            e.style.top = y + "px";
+
+            if(y > window.innerHeight){
+                e.remove();
+                clearInterval(move);
+            }
+        },20);
+
+    },800);
+}
+
+/* RELOAD SYSTEM (R KEY) */
+document.addEventListener("keydown",(e)=>{
+    if(e.key.toLowerCase() === "r" && !reloading){
+        reloading = true;
+        document.getElementById("hud").innerText = "Reloading...";
+
+        setTimeout(()=>{
+            ammo = maxAmmo;
+            reloading = false;
+            updateHUD();
+        },1000);
+    }
+});
+
+/* SHOOT */
+document.addEventListener("click",(e)=>{
+    if(!game || reloading || ammo <= 0) return;
+
+    ammo--;
+
+    let bullet = document.createElement("div");
+    bullet.className = "bullet";
+
+    let x = gunX;
+    let y = window.innerHeight - 60;
+
+    bullet.style.left = x + "px";
+    bullet.style.top = y + "px";
+
+    document.body.appendChild(bullet);
+
+    let dx = (e.clientX - x) / 25;
+    let dy = (e.clientY - y) / 25;
+
+    let move = setInterval(()=>{
+
+        x += dx;
+        y += dy;
+
+        bullet.style.left = x + "px";
+        bullet.style.top = y + "px";
+
+        document.querySelectorAll(".enemy").forEach(enemy=>{
+            let b = bullet.getBoundingClientRect();
+            let en = enemy.getBoundingClientRect();
+
+            if(
+                b.left < en.right &&
+                b.right > en.left &&
+                b.top < en.bottom &&
+                b.bottom > en.top
+            ){
+                enemy.remove();
+                bullet.remove();
+                score++;
+
+                clearInterval(move);
+                updateHUD();
+            }
+        });
+
+        if(x < 0 || x > window.innerWidth || y < 0 || y > window.innerHeight){
+            bullet.remove();
+            clearInterval(move);
+        }
+
+    },20);
+
+    updateHUD();
+});
+
+</script>
+
+</body>
+</html>
